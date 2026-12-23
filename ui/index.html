@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>映帧 · 火山方舟创作台</title>
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="editor.css" />
+    <link rel="stylesheet" href="library.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <img class="logo" src="icon.png" alt="" /><b>映帧</b>
+      <div id="views">
+        <button data-view="script" class="on">文案成片</button
+        ><button data-view="tools">图片与视频</button>
+      </div>
+      <button id="plan" data-action="key"></button>
+      <div class="flex"></div>
+      <button data-action="folder" class="ghost">
+        <i data-lucide="folder"></i>作品目录</button
+      ><button data-action="key" id="key"></button>
+      <button
+        class="icon ghost"
+        data-action="exit"
+        title="退出本机服务"
+        aria-label="退出"
+      >
+        <i data-lucide="power"></i>
+      </button>
+    </header>
+    <div id="editor"></div>
+    <main id="studio" hidden>
+      <aside>
+        <nav id="modes"></nav>
+        <div id="fields"></div>
+        <footer>
+          <button id="go" class="primary" data-action="go"></button
+          ><small id="sub"></small>
+        </footer>
+      </aside>
+      <section id="desk">
+        <div class="row top" id="top"></div>
+        <article id="preview"></article>
+        <div id="tools"></div>
+        <div class="row history">
+          <h3>最近创作</h3>
+          <div class="flex"></div>
+          <button data-action="history" class="link" id="all"></button>
+        </div>
+        <div id="list"></div>
+      </section>
+    </main>
+    <dialog id="dialog"></dialog>
+    <dialog id="literature" aria-label="文学成片"></dialog>
+    <div id="toast" hidden role="status"></div>
+    <input
+      id="files"
+      hidden
+      multiple
+      type="file"
+      accept="image/png,image/jpeg,image/webp"
+    />
+    <input
+      id="musicFile"
+      hidden
+      type="file"
+      accept="audio/mpeg,audio/mp4,audio/wav,audio/aac"
+    />
+  </body>
+</html>

@@ -1,0 +1,34 @@
+YingZhen includes unmodified libraries distributed under their own licenses.
+Versions of the web bundle are pinned in package-lock.json. Go modules are
+pinned in go.mod and go.sum. License texts are included in this directory.
+
+Lucide https://github.com/lucide-icons/lucide
+Mediabunny and @mediabunny/aac-encoder (MPL 2.0)
+Source and build instructions: https://github.com/Vanilagy/mediabunny
+Exact packages for version 1.66.8:
+https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz
+https://registry.npmjs.org/@mediabunny/aac-encoder/-/aac-encoder-1.66.8.tgz
+The optional AAC fallback uses the LGPL FFmpeg AAC encoder in WebAssembly.
+See aac-build.md for complete upstream build flags, source version and
+replacement steps. FFmpeg sources:
+https://github.com/FFmpeg/FFmpeg/archive/60a2818f76dcd1fee3155b1791304af104a0fc1b.tar.gz
+You may modify, replace, debug or reverse engineer this library under LGPL 2.1
+or later. Rebuild the npm package and relink using npm run build and go build.
+Go runtime https://go.dev/src/
+Go-keyring https://github.com/zalando/go-keyring
+Wincred https://github.com/danieljoos/wincred
+Shellescape https://al.essio.dev/pkg/shellescape
+Go syscall wrappers https://go.googlesource.com/sys/
+
+Source Han Serif CN Heavy (Adobe, SIL OFL 1.1)
+https://github.com/adobe-fonts/source-han-serif/tree/release/SubsetOTF/CN
+See SourceHanSerif-OFL.txt. Bundled unmodified OTF.
+
+LXGW WenKai Screen (LXGW, SIL OFL 1.1)
+https://github.com/lxgw/LxgwWenKai-Screen
+See LXGWWenKaiScreen-OFL.txt. WOFF2 format conversion for local web use only.
+
+PDF.js (Mozilla, Apache 2.0)
+https://github.com/mozilla/pdf.js
+Distributed build modules, CMaps and standard fonts from pdfjs-dist.
+See pdfjs-Apache-2.0.txt, pdfjs-cmaps.txt, pdfjs-Foxit.txt and pdfjs-Liberation.txt.

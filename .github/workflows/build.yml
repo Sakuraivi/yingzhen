@@ -1,0 +1,37 @@
+name: Desktop builds
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: go test ./...
+      - run: go vet ./...
+      - if: runner.os == 'macOS'
+        run: bash scripts/mac.sh
+      - if: runner.os == 'Windows'
+        run: ./scripts/windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YingZhen-${{ runner.os }}
+          path: dist/*.zip
+          if-no-files-found: error
