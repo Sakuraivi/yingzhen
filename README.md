@@ -81,7 +81,7 @@
 1. **内置配乐** 可按温暖、遗憾、希望、悬疑、古风、轻快筛选 12 首本机合成的器乐曲。圆形播放键试听 16 秒，「选用」应用到项目。试听跟随项目音量。新建文学项目会按书名和分镜文字选曲，例如《飘》配「远山初醒」，《小王子》配「玻璃星球」。已有项目保留原选择。
 2. **我的曲库** 可多选或拖入音频，单首小于 40 MB。支持浏览器能解码的 MP3、WAV、M4A、AAC、OGG，建议优先使用 MP3 或 WAV。选择曲名，在波形上拖动起点，方向键每次微调 0.1 秒。点「试听选段」检查副歌，点「使用这段」应用。从起点到结尾的片段不够长时会交叉淡化并循环，片尾自动淡出。
 3. **找音乐** 提供外部网站入口。可以在[爱给网](https://www.aigei.com/music/)查找中文分类，或去 Mixkit 浏览[电影感](https://mixkit.co/free-stock-music/tag/cinematic/)、[希望](https://mixkit.co/free-stock-music/mood/hopeful/)等配乐。查看[曲目许可](https://mixkit.co/license/modal/musicFree/)，确认可以剪辑、随视频发布到所选平台，按要求署名并保存凭证，再下载文件导入。商业曲库可查看 [HIFIVE](https://open.haifanwu.com/programme/online) 或 [VFine](https://www.vfinemusic.com/access) 的接入方案，费用和用途以单独签约为准。
-4. **发抖音** 可参考[汽水音乐歌单](https://www.douyin.com/qishui/playlist/7456953055192696858)，点「发抖音 · 选无配乐」，返回编辑页正常导出。文案成片保留画面、字幕与 SRT，MP4 不带音轨。在抖音发布时再选当前账号和场景允许的音乐。[抖音发布接口](https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/openapi/video-management/douyin/create-video/video-create)的音乐编号用于平台投稿。映帧没有接入平台账户、解析分享链接或自动发帖。
+4. **发抖音** 可参考[汽水音乐歌单](https://www.douyin.com/qishui/playlist/7456953055192696858)，在编辑页的「背景音乐」或「配乐」下拉菜单中选「无配乐」，再正常导出。文案成片保留画面、字幕与 SRT，MP4 不带音轨。在抖音发布时再选当前账号和场景允许的音乐。[抖音发布接口](https://developer.open-douyin.com/docs/resource/zh-CN/dop/develop/openapi/video-management/douyin/create-video/video-create)的音乐编号用于平台投稿。映帧没有接入平台账户、解析分享链接或自动发帖。
 
 导入的音乐副本保存在作品目录的 .studio 内，其他项目也能使用。文案项目记住曲目和起点。删除项目不会清除配乐。需要手动清理时，先确认没有其他项目依赖对应副本，保留自己的源文件。
 

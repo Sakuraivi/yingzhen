@@ -48,6 +48,10 @@ try {
   const tab = (s) => select('[data-tab="' + s + '"]').click();
   await act("musicLibrary");
   assert.equal(await select("[data-tune]").count(), 12);
+  assert.equal(
+    await library.getByRole("button", { name: /无配乐/ }).count(),
+    0,
+  );
   await shot("scores");
   await page.setViewportSize({ width: 540, height: 680 });
   assert.ok(
@@ -130,9 +134,7 @@ try {
     readdirSync(root).filter((f) => f.endsWith(".mp4")),
   );
   await page.reload();
-  await act("musicLibrary");
-  await tab("sources");
-  await select("[data-silent]").first().click();
+  await field("music").selectOption("无配乐");
   assert.equal(await field("music").inputValue(), "无配乐");
   await act("start");
   await page.waitForSelector("#filmPreview", { timeout: 90000 });
@@ -152,6 +154,10 @@ try {
   await tab("built");
   await select('[data-tune="南风列车"]').click();
   assert.equal(await page.locator("#music").inputValue(), "南风列车");
+  await page.locator("#music").selectOption("无配乐");
+  await page.locator('[data-field="seconds"]').fill("1");
+  await page.locator('[data-action="go"]').click();
+  await page.waitForSelector("#preview video", { timeout: 90000 });
   assert.ok(
     !requests.some((x) =>
       ["/api/create", "/api/writer", "/api/speech"].includes(x),
@@ -174,7 +180,7 @@ try {
       input.dispose();
     }
   }
-  assert.deepEqual(trackCounts.sort(), [0, 1]);
+  assert.deepEqual(trackCounts.sort(), [0, 0, 1]);
   assert.deepEqual(errors, []);
   console.log(
     "PASS music library, import, cue, restore, both editors, MP4 and SRT",

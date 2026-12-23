@@ -12,7 +12,6 @@
   margin: 0;
 }
 .mlTop,
-.mlBottom,
 .mlTop h2,
 .mlTabs,
 .mlFilters,
@@ -23,12 +22,9 @@
   align-items: center;
   gap: 10px;
 }
-.mlTop,
-.mlBottom {
+.mlTop {
   padding: 15px 22px;
   justify-content: space-between;
-}
-.mlTop {
   border-bottom: 1px solid var(--line);
 }
 .mlTop h2 {
@@ -162,19 +158,17 @@
   color: #211934;
   background: var(--a);
 }
-.mlBottom {
+#mlNote {
+  padding: 15px 22px;
   border-top: 1px solid var(--line);
   font-size: 12px;
   color: #b5b7ca;
-}
-#mlNote {
   overflow-wrap: anywhere;
-  max-height: 60px;
+  max-height: 90px;
   overflow: auto;
 }
-.mlBottom button {
-  color: #e2dbf3;
-  padding: 7px 12px;
+#mlNote:empty {
+  display: none;
 }
 .mlSource {
   display: grid;
@@ -357,7 +351,7 @@
   #mlTracks {
     max-height: 150px;
   }
-  .mlBottom {
+  #mlNote {
     padding: 12px;
   }
 }

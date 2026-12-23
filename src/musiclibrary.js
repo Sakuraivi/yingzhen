@@ -40,7 +40,7 @@ const link = (url, title) =>
 const mixkit = "https://mixkit.co/free-stock-music/";
 function sources() {
   return `<div class="mlSource">
-  <div><b>发布时用抖音音乐</b><p>选「无配乐」后正常导出，保留画面和字幕。发布时在抖音内添加可用的音乐，商用内容需另核对授权。</p>
+  <div><b>发布时用抖音音乐</b><p>在编辑页的配乐下拉菜单中选择「无配乐」，再导出成片。发布时在抖音内添加可用的音乐，商用内容需另核对授权。</p>
   ${link("https://www.douyin.com/qishui/playlist/7456953055192696858", "汽水音乐 · 抖音热歌歌单")}</div>
   <div><b>按情绪找配乐</b><p>可在爱给网或 Mixkit 试听。下载前核对单曲的使用范围、署名要求和费用。下载后在「我的曲库」导入。</p>
   ${link("https://www.aigei.com/music/", "爱给网配乐")}${link(mixkit + "instrument/piano/", "Mixkit 钢琴")}${link(mixkit + "tag/cinematic/", "电影感")}${link(mixkit + "mood/hopeful/", "希望")}${link(mixkit + "mood/mysterious/", "神秘")}${link(mixkit + "mood/sad/", "伤感")}${link("https://mixkit.co/license/modal/musicFree/", "Mixkit 许可")}</div>
@@ -316,7 +316,7 @@ export function mountMusicLibrary({ api, esc, icon, refresh }) {
     else if (view === "local") local();
     else {
       $("#mlBody").innerHTML = sources();
-      note("发布时再到抖音选曲，不会自动发布");
+      note("");
     }
   }
   function close() {
@@ -349,7 +349,6 @@ export function mountMusicLibrary({ api, esc, icon, refresh }) {
     if (tag.preview) audition(button, tag.preview);
     if (tag.local) showClip(tag.local);
     if (tag.tune) pick(tag.tune);
-    if ("silent" in tag) pick("无配乐");
     if ("exit" in tag) close();
   };
   return (current, suggest, apply, initial) => {
@@ -363,7 +362,7 @@ export function mountMusicLibrary({ api, esc, icon, refresh }) {
      .join("")}</div>
    <button data-exit class="icon ghost" aria-label="关闭配乐库">${icon("x")}</button></div>
    <div id="mlBody"></div>
-   <div class="mlBottom"><span id="mlNote" role="status"></span><button data-silent>发抖音 · 选无配乐</button></div>`;
+   <div id="mlNote" role="status"></div>`;
     modal.showModal();
     change(initial || (current.music === "我的音乐" ? "local" : "built"));
     refresh();
