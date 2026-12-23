@@ -46,6 +46,7 @@ try {
   const library = page.locator("#musicLibrary");
   const select = (s) => library.locator(s);
   const tab = (s) => select('[data-tab="' + s + '"]').click();
+  await act("sample");
   await act("musicLibrary");
   assert.equal(await select("[data-tune]").count(), 12);
   assert.equal(
@@ -119,7 +120,10 @@ try {
   await shot("segment");
   await select("#useLocal").click();
   assert.equal(await field("music").inputValue(), "我的音乐");
-  await act("set:quality:720p");
+  await act("spec");
+  await page.getByRole("button", { name: "视频导出", exact: true }).click();
+  await page.getByRole("button", { name: "720p", exact: true }).click();
+  await page.getByRole("button", { name: "应用设置" }).click();
   await act("save");
   await page.waitForTimeout(300);
   await page.reload();

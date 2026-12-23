@@ -1,3 +1,4 @@
+import { filmSettings } from "./filmsettings.js";
 import { musicOptions, recommendMusic } from "./music.js";
 import { decodeMusic, saveMusic, cueTime } from "./musiclibrary.js";
 import { storyboard, srt, readPlan } from "./script.js";
@@ -19,9 +20,7 @@ const styles = [
   "立体绘本",
   "书页版画",
 ];
-const qualities = ["720p", "1080p", "1440p", "4K"];
 const poses = ["9:16", "16:9", "1:1", "4:3", "3:4"];
-const limits = [3, 4, 6, 8, 12, 16, 20];
 const tag = (i) => String(i + 1).padStart(2, "0");
 function blank() {
   return {
@@ -80,6 +79,21 @@ function sample() {
     })),
   };
 }
+// Earlier versions saved the starter story when it was exported. Only skip
+// an exact, unedited copy on startup. It remains available in My Projects.
+function isUneditedSample(board) {
+  const { shots, ...defaults } = sample();
+  const matches = (expected, actual) =>
+    Object.entries(expected).every(([key, value]) => actual?.[key] === value);
+  return (
+    !board.literary &&
+    matches(defaults, board) &&
+    board.shots?.length === shots.length &&
+    shots.every(
+      (shot, i) => matches(shot, board.shots[i]) && !board.shots[i].pending,
+    )
+  );
+}
 const asset = (id) => /^sample[012]$/.test(id);
 
 function upgrade(data) {
@@ -117,8 +131,8 @@ export function mountEditor({
   const $ = (s) => document.querySelector(s);
   const root = $("#editor");
   const board = (q) => api("board", q);
-  let b = sample(),
-    demo = true,
+  let b = blank(),
+    demo = false,
     busy = false,
     stopped = false,
     dirty = false,
@@ -138,8 +152,6 @@ export function mountEditor({
     `<button type="button" data-do="${id}" class="${cl}" title="${esc(help)}" aria-label="${esc(help || label.replace(/<[^>]*>/g, ""))}">${label}</button>`;
   const pick = (field, items, name, pretty = (x) => x) =>
     `<label class="pselect"><span>${name}</span><select data-edit="${field}">${items.map((x) => `<option value="${esc(x)}" ${b[field] === x ? "selected" : ""}>${esc(pretty(x))}</option>`).join("")}</select></label>`;
-  const check = (key, name) =>
-    `<label class="toggle"><input type="checkbox" data-edit="${key}" ${b[key] ? "checked" : ""}>${name}</label>`;
   const choices = (key, options) =>
     `<div class="choices">${options.map((v) => btn("set:" + key + ":" + v, v, b[key] === v ? "on" : "")).join("")}</div>`;
   const library = mountLibrary({
@@ -244,9 +256,10 @@ export function mountEditor({
       ? n
         ? "需生 " + n + " 张图 · 预计 " + n * 60 + " AFP"
         : "已备齐 " + has + " 张图 · 不调用方舟"
-      : "输入文案后自动拆分";
+      : "";
     const plan = readPlan(b.shots, b.rate);
     const length = Number((plan.total / fps).toFixed(1));
+    if (has > b.limit) label = "超过 " + b.limit + " 镜，请重新拆分或提高上限";
     if (length > 300) label = "超过 5 分钟，请提炼或缩短文案";
     if (paused()) label = "有未确认的生图记录，请先核对";
     if (b.source !== b.script) label = "文案已修改，请先重新拆分";
@@ -255,11 +268,12 @@ export function mountEditor({
     const action =
       n && !getState().configured ? "配置密钥" : n ? "生图并成片" : "一键成片";
     el.innerHTML =
-      `<div class="edRow"><div class="totals"><b>${esc(label)}</b><small>${length} 秒 · ${b.batch ? "横竖方三版" : b.ratio} · ${b.quality}</small></div><span class="flex"></span>${btn("spec", icon("settings-2") + "导出设置", "link")}</div>` +
+      `<div class="edRow"><div class="totals">${label ? "<b>" + esc(label) + "</b>" : ""}<small>${has ? length + " 秒 · " : ""}${b.batch ? "横竖方三版" : b.ratio} · ${b.quality}${has ? "" : " · 24 fps"}</small></div><span class="flex"></span>${btn("spec", icon("settings-2") + "更多设置", "link")}</div>` +
       btn("start", icon("clapperboard") + action, "primary");
     $("[data-do=start]").disabled =
       busy ||
       !has ||
+      has > b.limit ||
       paused() ||
       b.source !== b.script ||
       plan.total > 300 * fps ||
@@ -276,46 +290,27 @@ export function mountEditor({
     const summary = $("#modeHint");
     if (summary)
       summary.textContent =
-        b.mode === "提炼情节"
-          ? "按原文顺序选取开头、转折和结尾，在右侧修改摘句。"
-          : "短文按原文分镜，超过 1,000 字请选「提炼情节」。";
+        b.mode === "提炼情节" ? "只保留原文的关键情节，可在分镜中修改。" : "";
 
     refresh();
   }
   function panel() {
-    const size = dims(b);
     return `<div id="editForm">
-   <div class="edRow"><h3>创作文案</h3><span class="flex"></span>${btn("new", "新建", "link")}${btn("sample", "示例", "link")}</div>
+   <div class="edRow"><h3>创作文案</h3><span class="flex"></span>${btn("new", icon("plus") + "新建", "link")}</div>
    <div class="litOpen">${btn("book", icon("book-open") + "书名成片")}${btn("pdf", icon("file-text") + "导入 PDF")}</div>
    ${b.literary ? '<div class="litAngle">' + (b.angle ? "<p>" + esc(b.angle) + "</p>" : "") + '<input type="text" data-edit="author" aria-label="原作作者" maxlength="40" placeholder="原作作者（可留空）" value="' + esc(b.author) + '"></div>' : ""}
    ${b.excerpt ? '<details class="litOriginal"><summary>核对写稿材料</summary><p>' + esc(b.excerpt) + "</p></details>" : ""}
-   <div class="textMode">${choices("mode", ["全文展示", "提炼情节"])}</div>
+   <div class="scriptEntry">
+    <textarea id="script" data-edit="script" aria-label="创作文案" placeholder="在这里输入或粘贴故事、短文或解说词…" maxlength="8000">${esc(b.script)}</textarea>
+    <div class="edRow scriptMeta"><div class="textMode">${choices("mode", ["全文展示", "提炼情节"])}</div><span class="flex"></span><small id="count">${b.script.length} / 8000</small></div>
+   </div>
    <small id="modeHint"></small>
-   <textarea id="script" data-edit="script" placeholder="粘贴一段文案，按段落和标点自动拆分。每段都能单独编辑。" maxlength="8000">${esc(b.script)}</textarea>
-   <div class="edRow scriptMeta"><small id="count">${b.script.length} / 8000</small><span class="flex"></span>
-    ${pick("limit", limits, "最多", (x) => x + " 镜")}${btn("split", "重新拆分", "mini")}</div>
    <div id="resplit"></div>
    <div class="part">
-    <div class="edRow"><h3>字幕与配乐</h3><span class="flex"></span>${btn("musicLibrary", icon("music-2") + "配乐库", "link")}${b.music === "无配乐" ? "" : btn("listen", icon("audio-lines") + "试听", "link")}</div>
-    <div class="pgroup">${pick("subtitles", themes, "字幕样式")}${pick("music", musicOptions, "背景音乐")}</div>
+    <h3>成片设置</h3>
+    <div class="pgroup">${pick("ratio", poses, "画幅", (r) => ({ "9:16": "竖屏 9:16", "16:9": "横屏 16:9", "1:1": "方形 1:1" })[r] || r)}${pick("subtitles", themes, "字幕样式")}</div>
+    <div class="bgmPick">${pick("music", musicOptions, "背景音乐")}${b.music === "无配乐" ? "" : btn("listen", icon("audio-lines") + "试听", "mini")}${btn("musicLibrary", icon("music-2") + "配乐库", "mini")}</div>
     ${b.music === "我的音乐" ? `<div class="edRow myBgm"><span>${esc(b.musicName || "尚未选择音乐")}</span>${btn("addMusic", b.musicId ? "更换" : "导入", "mini")}</div><input type="file" accept=".mp3,.wav,.m4a,.ogg,.aac" hidden id="importMusic"><small>${b.musicId ? "起点 " + cueTime(b.musicStart) + " · 在配乐库中调整" : "导入本机曲库，单首小于 40 MB。"}</small>` : ""}
-    <div class="pgroup">${pick("placement", ["靠下", "中下方", "画面中部"], "字幕位置")}${pick("fontSize", [0.85, 1, 1.15, 1.3], "字号", (s) => Math.round(s * 100) + "%")}</div>
-    <label class="edRow level">阅读节奏<input data-edit="rate" type="range" value="${b.rate}" step=".05" min=".7" max="1.4"><span id="rateText">${b.rate}×</span></label>
-    ${b.music === "无配乐" ? "" : `<label class="edRow level">配乐音量<input data-edit="volume" type="range" value="${b.volume}" min="0" max="100"><span id="volumeText">${b.volume}%</span></label>`}
-   </div>
-   <div class="part"><div class="edRow"><h3>画面一致性</h3><span class="flex"></span><small>Seedream 5.0 Flash</small></div>
-    <div class="pgroup">${pick("style", styles, "画风")}${pick("ratio", poses, "画幅")}</div>
-    <input type="text" maxlength="200" data-edit="subject" value="${esc(b.subject)}" placeholder="固定主体，如白色帆船，橙色三角旗" aria-label="全片主体与场景设定">
-    <div class="edRow spaced">${check("anchor", "首镜作参考")}${check("watermark", "AI 生成水印")}</div>
-    <small>首镜参考会上传第一张图。水印只加在新图右下角。</small>
-   </div>
-   <div class="part" id="specs"><div class="edRow"><h3>导出规格</h3><span class="flex"></span><small>${size.join(" × ")} · 24 fps</small></div>
-    ${choices("quality", qualities)}
-    <div class="pgroup">${pick("look", ["原色", "电影", "画册"], "成片风格")}${pick("motion", ["交替", "推进", "拉远", "固定"], "运镜")}</div>
-    <div class="edRow spaced">${check("keep", "保留完整画面")}${check("fade", "淡化转场")}</div>
-    ${check("batch", "一次导出竖屏、横屏和方形")}
-    <p class="help">4K 指输出尺寸。清晰度取决于原图和本机编码能力。</p>
-    <p class="help">文案按标点和长度在本机拆分。仅缺图时调用方舟订阅接口，按每张 60 AFP 估算，实际以控制台为准。</p>
    </div>
   </div>`;
   }
@@ -332,6 +327,7 @@ export function mountEditor({
     const pic = s.image
       ? `<img src="${thumb(s.image)}" alt="镜头 ${tag(i)}">`
       : icon("image-plus");
+    const visual = `<textarea id="visual-${i}" class="visual" data-visual="${i}" maxlength="460" aria-label="第 ${i + 1} 镜画面">${esc(s.visual)}</textarea>`;
     const controls = [
       i ? btn("up:" + i, icon("arrow-up"), "icon ghost", "上移") : "",
       i < b.shots.length - 1
@@ -347,21 +343,37 @@ export function mountEditor({
     <div class="edRow"><span class="number">${tag(i)}</span><b>字幕</b><span class="flex"></span>${controls}</div>
     <textarea data-line="${i}" maxlength="1000" aria-label="第 ${i + 1} 镜字幕">${esc(s.line)}</textarea>
     <div class="edRow focal"><span>重点词</span><input type="text" maxlength="10" placeholder="从本镜字幕选词" value="${esc(s.focus || "")}" data-focus="${i}" aria-label="第 ${i + 1} 镜重点词"><span class="flex"></span><label title="用金色大字展示重点词。词不在字幕中时于本镜末尾显示，留空时强调末句。"><input data-punch="${i}" type="checkbox" ${s.punch ? "checked" : ""}>大字强调</label></div>
-    <label>${plateInfo(s.image) ? "换成生图时的画面描述" : "画面描述"}</label>
-    <textarea class="visual" data-visual="${i}" maxlength="460" aria-label="第 ${i + 1} 镜画面">${esc(s.visual)}</textarea>
+    ${s.image ? `<details><summary>生图描述</summary>${visual}</details>` : `<label for="visual-${i}">画面描述</label>${visual}`}
    </div>
    ${s.pending ? `<div class="shotIssue">${esc(s.issue || "上次生成被中断，无法确认是否已扣量。")}${btn("retry:" + i, "核对后允许重试", "mini")}</div>` : ""}
   </section>`;
   }
+  function emptyBoard() {
+    if (b.mode === "全文展示" && b.script.length > 1000)
+      return `<div class="emptyBoard">${icon("file-text")}<h3>全文展示最多支持 1,000 字</h3><p>选「提炼情节」保留原文的关键片段，或将故事分成几篇。</p></div>`;
+    if (b.script.trim())
+      return `<div class="emptyBoard">${icon("file-text")}<h3>还没有分镜</h3><p>可点「重新拆分」按文案生成分镜。</p></div>`;
+    return `<div class="emptyBoard">
+      <div class="stillStack" aria-hidden="true"><img alt="" src="scene1.jpg"><img alt="" src="scene2.jpg"><img alt="" src="scene0.jpg"></div>
+      <h3>从一个故事开始</h3>
+      <p>粘贴文案、输入书名或导入 PDF，分镜会出现在这里。</p>
+      ${btn("sample", icon("clapperboard") + "试用示例", "trySample")}
+    </div>`;
+  }
   function sceneList() {
     if (!$("#shots")) return;
+    const empty = !b.shots.length && !b.script.trim();
+    $("#storyPane").classList.toggle("emptyProject", empty && !b.title);
+    $("[data-do=clearArt]").hidden = !b.shots.some((s) => s.image);
+    $("[data-do=preview]").hidden = !b.shots.length;
+    $("[data-do=split]").hidden = empty;
     $("#shots").innerHTML =
       b.shots.map(scene).join("") +
       (b.shots.length
         ? btn("add", icon("plus") + "添加镜头", "addShot")
-        : `<div class="emptyBoard">${icon("file-text")}<h3>从一段文案开始</h3><p>在左侧输入文案，这里会生成可编辑的分镜。<br>也可以先用三张内置插画试做短片。</p>${btn("sample", "使用本地示例")}</div>`);
+        : emptyBoard());
     $("#shots")
-      .querySelectorAll("img")
+      .querySelectorAll(".still img")
       .forEach((img) => {
         img.onerror = () => {
           img.alt = "原图丢失，请重新选图";
@@ -376,8 +388,9 @@ export function mountEditor({
   }
   function toolbar() {
     return `<div class="edRow boardHead">
+  <h3 class="blankHeading">分镜脚本</h3>
   <div class="heading"><input type="text" data-edit="title" value="${esc(b.title)}" placeholder="未命名短片" aria-label="视频片名" maxlength="32"><small id="saveHint"></small></div>
-  <div class="flex"></div>${btn("preview", icon("play") + "预览成片", "previewBtn")}${btn("projects", icon("folder-open") + "我的项目")}${btn("save", icon("save"), "icon", "保存到本机")}</div>`;
+  ${btn("preview", icon("play") + "预览成片", "previewBtn")}${btn("recentFilms", "成片记录", "link")}${btn("projects", icon("folder-open") + "我的项目")}${btn("save", icon("save"), "icon", "保存到本机")}</div>`;
   }
   function message() {
     const bar = $("#boardMsg");
@@ -391,7 +404,7 @@ export function mountEditor({
       top = reset ? 0 : $("#shots")?.scrollTop || 0;
     root.innerHTML = `<aside id="director">${panel()}<div id="costBar"></div></aside><section id="storyPane">
   ${toolbar()}<div id="boardMsg"></div>
-  <div class="edRow counter"><h3>分镜脚本</h3><span id="sceneCount" class="badge"></span><span class="flex"></span>${btn("clearArt", "全部改用生图", "link")}${btn("recentFilms", "成片记录", "link")}</div>
+  <div class="edRow counter"><h3>分镜脚本</h3><span id="sceneCount" class="badge"></span><span class="flex"></span>${btn("split", "重新拆分", "link")}${btn("clearArt", "全部改用生图", "link")}</div>
   <div id="shots"></div></section>`;
     sceneList();
     message();
@@ -438,6 +451,11 @@ export function mountEditor({
       return { ...s, focus, punch: !!focus && i === all.length - 1 };
     });
   }
+  function canSplit() {
+    return (
+      !b.shots.length || (!manual && !b.shots.some((s) => s.image || s.pending))
+    );
+  }
   function changed(el) {
     if (busy) return;
     if (el.hasAttribute("data-focus") || el.hasAttribute("data-punch")) {
@@ -462,41 +480,24 @@ export function mountEditor({
     }
     const k = el.dataset.edit;
     if (!k) return;
-    const val =
-      el.type === "checkbox"
-        ? el.checked
-        : ["rate", "fontSize", "limit", "volume"].includes(k)
-          ? Number(el.value)
-          : el.value;
+    const val = el.value;
     if (k === "script" && demo && !manual) {
       manual = false;
       demo = false;
       b = { ...b, id: "", revision: 0, title: "", source: "", shots: [] };
       $("[data-edit=title]").value = "";
     }
-    if (k === "music" || k === "volume") stopSound();
+    if (k === "music") stopSound();
     b[k] = val;
-    if (k === "script" || k === "limit") {
+    if (k === "script") {
       if (lastProblem.startsWith("粘贴后超过")) {
         lastProblem = "";
         message();
       }
       $("#count").textContent = b.script.length + " / 8000";
-      if (
-        !b.shots.length ||
-        (!b.shots.some((s) => s.image || s.pending) && !manual)
-      )
-        autoSplit();
+      if (canSplit()) autoSplit();
       sceneList();
-    } else if (k === "rate") $("#rateText").textContent = b.rate + "×";
-    else if (k === "volume") $("#volumeText").textContent = b.volume + "%";
-    else if (
-      k !== "title" &&
-      k !== "author" &&
-      k !== "subject" &&
-      el.type !== "checkbox" &&
-      el.type !== "range"
-    ) {
+    } else if (k !== "title" && k !== "author") {
       showBoard();
     }
     mark();
@@ -800,13 +801,16 @@ export function mountEditor({
     if (!b.shots.length || b.source !== b.script)
       throw Error("请先输入文案并完成分镜");
     if (paused()) throw Error("有未核对的请求，请先检查对应镜头");
-    if (b.shots.length > b.limit) throw Error("请提高镜头上限或减少镜头");
+    if (b.shots.length > b.limit)
+      throw Error("请在「更多设置」提高镜头上限或减少镜头");
     for (const s of b.shots)
       if (!s.line.trim() || (!s.image && !s.visual.trim()))
         throw Error("请补全字幕和待生成的画面描述");
     const need = missing().length;
     if (need && b.anchor && plateInfo(b.shots[0]?.image))
-      throw Error("首镜是本地版画，请关闭「首镜作参考」或换成一张图片。");
+      throw Error(
+        "首镜是本地版画，请在「更多设置 → AI 生图」关闭首镜参考，或换成一张图片。",
+      );
     if (need && !getState().configured) {
       settings();
       return;
@@ -818,7 +822,11 @@ export function mountEditor({
           need +
           " 张图，预计 " +
           60 * need +
-          " AFP。\n\n只提交空缺镜头，已有图片不会重做。" +
+          " AFP。\n画风为「" +
+          b.style +
+          "」，" +
+          (b.watermark ? "新图带 AI 生成水印。" : "已关闭 AI 生成水印。") +
+          "\n\n只提交空缺镜头，已有图片不会重做。" +
           (b.anchor && b.shots.length > 1
             ? "第一张图片会作为后续镜头的参考图提交。"
             : "") +
@@ -977,7 +985,23 @@ export function mountEditor({
         await preview();
         return;
       case "spec":
-        $("#specs").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        filmSettings({
+          b,
+          styles,
+          dialog,
+          modal,
+          pick,
+          esc,
+          apply(changes) {
+            if (Object.keys(changes).every((key) => changes[key] === b[key]))
+              return;
+            const capChanged = changes.limit !== b.limit;
+            Object.assign(b, changes);
+            if (capChanged && canSplit()) autoSplit();
+            mark();
+            showBoard();
+          },
+        });
         return;
       case "start":
         await run();
@@ -1085,9 +1109,6 @@ export function mountEditor({
           showBoard();
           return;
         }
-        b[arg] = cmd.slice(name.length + arg.length + 2);
-        mark();
-        showBoard();
         return;
       case "replace":
         await replace(i);
@@ -1127,7 +1148,7 @@ export function mountEditor({
         break;
       case "add":
         if (b.shots.length >= b.limit)
-          throw Error("已达到镜头上限，可在文案下方调整");
+          throw Error("已达到镜头上限，可在「更多设置」里调整");
         manual = true;
         b.shots.push({ line: "", visual: "", image: "" });
         break;
@@ -1166,7 +1187,7 @@ export function mountEditor({
   return {
     async init() {
       const { items } = await board({ op: "list" });
-      if (items.length) {
+      if (items.length && !isUneditedSample(items[0])) {
         b = upgrade(items[0]);
         demo = false;
         manual = true;

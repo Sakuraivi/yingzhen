@@ -49,7 +49,52 @@ try {
   });
   await page.waitForTimeout(380);
   assert.equal(await page.locator("[data-edit=voice]").count(), 0);
+  assert.equal(await field("script").inputValue(), "");
+  assert.equal(await field("title").inputValue(), "");
+  assert.equal(await page.locator(".shot").count(), 0);
+  assert.ok(await page.locator("[data-do=start]").isDisabled());
+  assert.deepEqual(
+    await page
+      .locator("#director select:visible")
+      .evaluateAll((all) => all.map((s) => s.dataset.edit).sort()),
+    ["music", "ratio", "subtitles"],
+  );
+  assert.equal(
+    await page.locator("#director input[type=range]:visible").count(),
+    0,
+  );
+  assert.equal(await field("ratio").inputValue(), "9:16");
+  assert.equal(await field("subtitles").inputValue(), "暗金书影");
+  assert.equal(await page.locator("[data-do=sample]:visible").count(), 1);
+  for (const command of ["clearArt", "split", "preview"])
+    assert.equal(
+      await page.locator("[data-do=" + command + "]:visible").count(),
+      0,
+    );
+
+  await shot("empty");
+  await act("sample");
+  assert.equal(await field("title").inputValue(), "等灯的人");
+  assert.ok(await page.locator("[data-do=preview]").isVisible());
+  assert.equal(await page.locator(".shot").count(), 3);
+  assert.equal(await page.locator("[data-visual]:visible").count(), 0);
+  const description = page.locator(".shot summary").first();
+  await description.click();
+  assert.ok(await page.locator("[data-visual]").first().isVisible());
+  await description.click();
   await shot("director");
+  // An unchanged copy of the example can be opened from projects but must
+  // not prefill the next session, even if a previous release saved it.
+  await act("save");
+  await page.getByText("已保存到我的项目").waitFor();
+  const reopened = await browser.newPage();
+  await reopened.goto(url);
+  assert.equal(await reopened.locator("#script").inputValue(), "");
+  await reopened.getByRole("button", { name: "我的项目", exact: true }).click();
+  await reopened.getByRole("button", { name: "打开", exact: true }).click();
+  await reopened.locator(".shot").first().waitFor();
+  assert.equal(await reopened.locator(".shot").count(), 3);
+  await reopened.close();
   await act("preview");
   await page.waitForSelector("#draftPreview", { timeout: 15000 });
   await page.waitForTimeout(650);
@@ -57,14 +102,29 @@ try {
   await act("close");
   await page.waitForSelector("dialog", { state: "hidden" });
   await act("spec");
-  await page.waitForTimeout(550);
+  assert.equal(await field("rate").inputValue(), "1");
+  assert.equal(await field("volume").inputValue(), "60");
+  await field("volume").fill("25");
+  await page.locator("[data-section=image]").click();
+  await field("subject").fill("临时主体");
+  await page.locator("[data-section=text]").click();
+  assert.equal(await field("volume").inputValue(), "25");
+  await page.keyboard.press("Escape");
+  await act("spec");
+  assert.equal(await field("volume").inputValue(), "60");
+  assert.equal(await field("subject").inputValue(), "");
+  await page.getByRole("button", { name: "视频导出", exact: true }).click();
   await shot("export-options");
+  assert.equal(await field("motion").inputValue(), "交替");
+  assert.ok(await field("fade").isChecked());
+  if (process.env.MODE === "4k")
+    await page.getByRole("button", { name: "4K", exact: true }).click();
+  await page.getByRole("button", { name: "应用设置" }).click();
   await act("listen");
   await page.waitForSelector("[data-do=listen]:not([disabled])", {
     timeout: 15000,
   });
   assert.equal(await page.innerText("#boardMsg"), "");
-  if (process.env.MODE === "4k") await act("set:quality:4K");
   if (process.env.RATIO) await field("ratio").selectOption(process.env.RATIO);
   await act("start");
   await page.waitForFunction(
@@ -98,6 +158,8 @@ try {
   assert.equal(readdirSync(root).filter((f) => f.endsWith(".srt")).length, 1);
   await act("back");
   await act("new");
+  assert.equal(await field("script").inputValue(), "");
+  assert.equal(await page.locator(".shot").count(), 0);
   await page
     .locator("#script")
     .fill(
@@ -106,6 +168,7 @@ try {
   await page.waitForTimeout(120);
   const count = await page.locator(".shot").count();
   assert.ok(count >= 2);
+  assert.equal(await page.locator("[data-visual]:visible").count(), count);
   await act("save");
   await page.waitForTimeout(450);
   await shot("draft");
@@ -139,8 +202,11 @@ try {
 
     await field("music").selectOption("无配乐");
     await field("subtitles").selectOption("仅 SRT");
+    await act("spec");
+    await page.getByRole("button", { name: "视频导出", exact: true }).click();
     await field("batch").check();
-    await act("set:quality:720p");
+    await page.getByRole("button", { name: "720p", exact: true }).click();
+    await page.getByRole("button", { name: "应用设置" }).click();
     await act("start");
     await page.waitForSelector("#filmPreview", { timeout: 90000 });
     assert.equal(await page.locator(".outputList .filmInfo").count(), 3);

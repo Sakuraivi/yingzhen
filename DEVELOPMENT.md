@@ -1,4 +1,4 @@
-# 映帧 2.4 开发与验收
+# 映帧 2.5 开发与验收
 
 该项目使用 Go 本机服务和打包到可执行文件中的浏览器前端。依赖版本见 go.mod、package-lock.json 及 licenses。开发环境使用 Go 1.25.5 或兼容的新版本、Node.js 22.13 或兼容的较新版本及 npm。首次安装依赖需要联网。直接使用成品包不需要 Go、Node 或系统 FFmpeg。
 
@@ -29,6 +29,7 @@ go run .
 | src/classics.js、src/plates.js、src/print.js | 内置书评与情节来源、按画幅绘制景物、缩略图缓存 |
 | src/pdf.js、src/chapters.js、scripts/pdf.mjs | 惰性加载本机 PDF.js、文字提取、按标题分篇、静态资源复制 |
 | src/editor.js | 可编辑分镜、自动保存、预检、按需补图、导出和恢复 |
+| src/filmsettings.js | 在弹窗内暂存分镜、字幕、生图和导出参数，按「应用设置」后统一更新项目 |
 | src/script.js | 按标点和长度分段、换镜规则、帧时间轴和 SRT |
 | src/extract.js | 本机摘句、转折与事件加权、去重复、保留原文顺序 |
 | src/captions.js、src/preview.js | 字体加载、重点词、断行、动画及预览播放器 |
@@ -36,6 +37,20 @@ go run .
 | src/musiclibrary.js、ui/music.css | 两种编辑器共用的配乐库、试听、波形和选段 |
 | src/story.js | 按帧计算构图、片名、风格和淡化 |
 | src/movie.js | 浏览器内编码、配乐、音频混合和 MP4 封装 |
+
+## 后续变更与 OpenSpec
+
+仓库使用 OpenSpec 记录功能行为和验收场景，现有基线见 `openspec/specs/story-editor/spec.md`。`openspec/config.yaml` 提供项目背景。开发时可使用 OpenSpec CLI（初始化版本 1.8.0）和 `.agents/skills/` 下的 Codex 项目技能。运行映帧或编译发行包都不依赖 OpenSpec。
+
+1. 对需要梳理的功能用 `$openspec-explore` 明确范围。目标清楚后用 `$openspec-propose` 生成变更提案、设计、需求和任务。
+2. 确认范围后用 `$openspec-apply-change` 实现。运行 `openspec validate --all --strict --no-interactive` 检查规范结构，再按下文执行与改动相关的测试和成片验收。
+3. 验收完成后用 `$openspec-archive-change` 同步规范并归档变更。后续小修可直接更新代码和测试。
+
+## 文案编辑器
+
+- `blank()` 定义默认参数。「试用示例」单独调用 `sample()`。启动时 `isUneditedSample()` 核对原样示例的文案、分镜、选图和参数，命中时仅跳过自动载入。编辑过的项目正常恢复，手动打开不受影响。
+- 主界面的画幅、字幕样式和背景音乐即时生效。「更多设置」中的修改先留在弹窗内，提交后沿用原来的项目字段。镜头上限变动时只有可以安全自动分镜的草稿会重排。每镜有图时收起生图描述，缺图时直接显示，成片仍使用同一套时间轴、字幕与编码逻辑。
+- `tests/director.mjs` 覆盖空白启动、新建、按需示例、恢复旧项目、设置分组与取消、已有图片和缺图镜头的差别。`tests/workflow.mjs` 通过本机模拟服务核对云端生图请求和中断恢复。
 
 ## 配乐库与选段
 

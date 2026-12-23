@@ -66,7 +66,9 @@ try {
   assert.match(await page.innerText("#boardMsg"), /超过 8000/);
   await input.fill(raw);
   assert.ok(await page.locator("[data-do=start]").isDisabled());
+  await act("spec");
   await field("limit").selectOption("3");
+  await page.getByRole("button", { name: "应用设置" }).click();
   await act("set:mode:提炼情节");
   const lines = await page
     .locator("[data-line]")
@@ -114,13 +116,11 @@ try {
       Math.round(6500 * Math.sin((2 * Math.PI * 440 * i) / 8000)),
       44 + 2 * i,
     );
-  await page
-    .locator("#importMusic")
-    .setInputFiles({
-      name: "本地试听.wav",
-      mimeType: "audio/wav",
-      buffer: data,
-    });
+  await page.locator("#importMusic").setInputFiles({
+    name: "本地试听.wav",
+    mimeType: "audio/wav",
+    buffer: data,
+  });
   await page.getByText("本地试听.wav").waitFor();
   await act("save");
   await page.waitForTimeout(120);

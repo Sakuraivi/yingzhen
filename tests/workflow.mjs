@@ -23,9 +23,13 @@ try {
   await item("#script").fill(
     "晨光穿过薄雾，海水泛起微光。\n远处的蓝船已经出发，驶向山谷。\n天黑之前，它会回到港口。",
   );
+  await act("spec");
+  await page.getByRole("button", { name: "AI 生图", exact: true }).click();
   await item("[data-edit=subject]").fill("一艘蓝船");
   await item("[data-edit=watermark]").uncheck();
-  await act("set:quality:720p");
+  await page.getByRole("button", { name: "视频导出", exact: true }).click();
+  await page.getByRole("button", { name: "720p", exact: true }).click();
+  await page.getByRole("button", { name: "应用设置" }).click();
   assert.equal(await page.locator(".shot").count(), 3);
   assert.match(await page.innerText("#costBar"), /180 AFP/);
   await act("start");
