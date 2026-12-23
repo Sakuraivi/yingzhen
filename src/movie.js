@@ -11,8 +11,8 @@ import { registerAacEncoder } from "@mediabunny/aac-encoder";
 import { canvas, renderer, fps, dims } from "./story.js";
 import { score } from "./music.js";
 const rate = 44100;
-// Original four-bar motif with a soft attack, separate bass and stereo delay.
-export function soundtrack(seconds, music, input, volume) {
+// The library, storyboard and exported video share the same mixer.
+export function soundtrack(seconds, music, input, volume, start = 0) {
   if (music === "无配乐") return null;
   const out = new AudioBuffer({
     length: Math.ceil(seconds * rate),
@@ -23,17 +23,35 @@ export function soundtrack(seconds, music, input, volume) {
     r = out.getChannelData(1);
   if (music === "我的音乐") {
     if (!input) throw Error("请先选择音乐文件");
+    const first = Math.floor(start * input.sampleRate);
+    if (!Number.isFinite(first) || first < 0 || first >= input.length)
+      throw Error("配乐起点超出音频范围，请重新选取");
+    const length = input.length - first;
+    // Blend the tail into the next attack so a cut mid-wave never clicks.
+    const overlap = Math.min(
+      Math.floor(input.sampleRate * 0.045),
+      Math.floor(length / 8),
+    );
+    const cycle = length - overlap;
     for (let k = 0; k < 2; k++) {
       const from = input.getChannelData(
           Math.min(k, input.numberOfChannels - 1),
         ),
         to = out.getChannelData(k);
-      for (let i = 0; i < l.length; i++)
-        to[i] = from[Math.floor((i * input.sampleRate) / rate) % from.length];
+      for (let i = 0; i < l.length; i++) {
+        const n = Math.floor((i * input.sampleRate) / rate);
+        const j = n % cycle;
+        const x = from[first + j];
+        if (n >= cycle && j < overlap) {
+          const w = j / overlap;
+          to[i] = from[first + cycle + j] * (1 - w) + x * w;
+        } else to[i] = x;
+      }
     }
-  } else if (music === "晚风来信" || music === "雾中来客") {
+  } else if (music !== "海岸微光") {
     score(music, out);
   } else {
+    // 海岸微光 uses its original four-bar arrangement.
     const chords = [
       [41, 57, 60, 64, 67],
       [48, 55, 59, 64, 72],
@@ -127,7 +145,8 @@ export async function encode(d, pics, track, tick, cancelled) {
     if (!(await canEncodeAudio("aac"))) registerAacEncoder();
     audio = new AudioBufferSource({ codec: "aac", bitrate: 160000 });
     out.addAudioTrack(audio);
-    buffer = d.mixed || soundtrack(seconds, d.music, track, d.volume);
+    buffer =
+      d.mixed || soundtrack(seconds, d.music, track, d.volume, d.musicStart);
   }
   await out.start();
   try {

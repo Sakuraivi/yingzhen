@@ -105,6 +105,7 @@ try {
     await page.waitForSelector("#filmPreview", { timeout: 270000 });
     const b = projects()[0];
     assert.equal(b.title, fromPdf ? "借来的海" : "《飘》");
+    if (!fromPdf) assert.equal(b.music, "远山初醒");
     assert.equal(b.ratio, fromPdf ? "9:16" : "16:9");
     assert.ok(!requests.some((s) => /writer|create/.test(s)));
     assert.equal(projects().length, 1);

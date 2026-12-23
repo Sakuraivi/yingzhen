@@ -1,3 +1,5 @@
+import { musicOptions, recommendMusic } from "./music.js";
+import { decodeMusic, saveMusic, cueTime } from "./musiclibrary.js";
 import { storyboard, srt, readPlan } from "./script.js";
 import { extractStory } from "./extract.js";
 import { encode, preflight, soundtrack } from "./movie.js";
@@ -36,6 +38,7 @@ function blank() {
     fontSize: 1,
     placement: "靠下",
     musicId: "",
+    musicStart: 0,
     musicName: "",
     rate: 1,
     music: "晚风来信",
@@ -78,7 +81,7 @@ function sample() {
   };
 }
 const asset = (id) => /^sample[012]$/.test(id);
-const music = ["晚风来信", "雾中来客", "海岸微光", "我的音乐", "无配乐"];
+
 function upgrade(data) {
   return {
     ...data,
@@ -109,6 +112,7 @@ export function mountEditor({
   url,
   dialog,
   canRun,
+  musicLibrary,
 }) {
   const $ = (s) => document.querySelector(s);
   const root = $("#editor");
@@ -146,7 +150,7 @@ export function mountEditor({
     fail,
     create: async (d, auto) => {
       await flush();
-      const draft = { ...blank(), ...d };
+      const draft = { ...blank(), music: recommendMusic(d), ...d };
       const savedBoard = await board({ op: "save", board: draft });
       b = upgrade(savedBoard);
       demo = false;
@@ -292,9 +296,9 @@ export function mountEditor({
     ${pick("limit", limits, "最多", (x) => x + " 镜")}${btn("split", "重新拆分", "mini")}</div>
    <div id="resplit"></div>
    <div class="part">
-    <div class="edRow"><h3>字幕与配乐</h3><span class="flex"></span>${btn("listen", icon("audio-lines") + "试听", "link")}</div>
-    <div class="pgroup">${pick("subtitles", themes, "字幕样式")}${pick("music", music, "背景音乐")}</div>
-    ${b.music === "我的音乐" ? `<div class="edRow myBgm"><span>${esc(b.musicName || "尚未选择音乐")}</span>${btn("addMusic", b.musicId ? "更换" : "导入", "mini")}</div><input type="file" accept=".mp3,.wav,.m4a,.ogg,.aac" hidden id="importMusic"><small>仅在本机保存副本，限 40 MB 以内。</small>` : ""}
+    <div class="edRow"><h3>字幕与配乐</h3><span class="flex"></span>${btn("musicLibrary", icon("music-2") + "配乐库", "link")}${b.music === "无配乐" ? "" : btn("listen", icon("audio-lines") + "试听", "link")}</div>
+    <div class="pgroup">${pick("subtitles", themes, "字幕样式")}${pick("music", musicOptions, "背景音乐")}</div>
+    ${b.music === "我的音乐" ? `<div class="edRow myBgm"><span>${esc(b.musicName || "尚未选择音乐")}</span>${btn("addMusic", b.musicId ? "更换" : "导入", "mini")}</div><input type="file" accept=".mp3,.wav,.m4a,.ogg,.aac" hidden id="importMusic"><small>${b.musicId ? "起点 " + cueTime(b.musicStart) + " · 在配乐库中调整" : "导入本机曲库，单首小于 40 MB。"}</small>` : ""}
     <div class="pgroup">${pick("placement", ["靠下", "中下方", "画面中部"], "字幕位置")}${pick("fontSize", [0.85, 1, 1.15, 1.3], "字号", (s) => Math.round(s * 100) + "%")}</div>
     <label class="edRow level">阅读节奏<input data-edit="rate" type="range" value="${b.rate}" step=".05" min=".7" max="1.4"><span id="rateText">${b.rate}×</span></label>
     ${b.music === "无配乐" ? "" : `<label class="edRow level">配乐音量<input data-edit="volume" type="range" value="${b.volume}" min="0" max="100"><span id="volumeText">${b.volume}%</span></label>`}
@@ -684,16 +688,6 @@ export function mountEditor({
     if (stopped) throw Error("已停止后续步骤。完成的图片已保留。");
   }
   dialog.addEventListener("close", stopSound);
-  async function decodeMusic(data) {
-    try {
-      const ctx = new OfflineAudioContext(2, 1, 44100);
-      const buffer = await ctx.decodeAudioData(data);
-      if (!buffer.length) throw Error();
-      return buffer;
-    } catch {
-      throw Error("本机无法解码这段音乐，请换一个 MP3 或 WAV 文件");
-    }
-  }
   async function importMusic(file) {
     if (!file) return;
     if (file.size >= 40e6) throw Error("请使用小于 40 MB 的音频");
@@ -702,8 +696,8 @@ export function mountEditor({
     const button = $("[data-do=addMusic]");
     button.textContent = "导入中…";
     try {
-      const buffer = await decodeMusic(await file.arrayBuffer());
-      const { id } = await api("music", file);
+      const { id, buffer } = await saveMusic(api, file);
+      b.musicStart = 0;
       localTrack = { id, buffer };
       b.musicId = id;
       b.musicName = file.name;
@@ -725,7 +719,7 @@ export function mountEditor({
         localTrack = { id: musicId, buffer };
       }
     }
-    return soundtrack(seconds, music, localTrack?.buffer, volume);
+    return soundtrack(seconds, music, localTrack?.buffer, volume, b.musicStart);
   }
   async function prepare() {
     const spec = readPlan(b.shots, b.rate);
@@ -962,6 +956,19 @@ export function mountEditor({
       case "pdf":
         await flush();
         library.open(name);
+        return;
+      case "musicLibrary":
+        musicLibrary(b, recommendMusic(b), (music, track, start) => {
+          b.music = music;
+          if (track) {
+            b.musicId = track.id;
+            b.musicName = track.name;
+            b.musicStart = start;
+            localTrack = track;
+          }
+          mark();
+          showBoard();
+        });
         return;
       case "addMusic":
         $("#importMusic").click();

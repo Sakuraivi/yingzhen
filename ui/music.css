@@ -1,0 +1,383 @@
+#musicLibrary {
+  width: min(824px, 95vw);
+  padding: 0;
+  max-height: 92dvh;
+  overflow: hidden;
+}
+#musicLibrary[open] {
+  display: flex;
+  flex-direction: column;
+}
+#musicLibrary > * {
+  margin: 0;
+}
+.mlTop,
+.mlBottom,
+.mlTop h2,
+.mlTabs,
+.mlFilters,
+.mlSong,
+.mlCue,
+#mlDrop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mlTop,
+.mlBottom {
+  padding: 15px 22px;
+  justify-content: space-between;
+}
+.mlTop {
+  border-bottom: 1px solid var(--line);
+}
+.mlTop h2 {
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.mlTop h2 svg {
+  color: var(--a);
+  width: 21px;
+  height: 21px;
+}
+.mlTabs {
+  gap: 3px;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 11px;
+}
+.mlTabs button,
+.mlFilters button {
+  color: var(--dim);
+  border: 0;
+  background: transparent;
+  padding: 7px 16px;
+}
+.mlTabs button[aria-pressed="true"],
+.mlFilters button[aria-pressed="true"] {
+  background: #393249;
+  color: #e7dbff;
+}
+.mlTabs button:hover,
+.mlFilters button:hover {
+  color: white;
+}
+#mlBody {
+  padding: 18px 22px 22px;
+  overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.mlFilters {
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+.mlFilters button {
+  font-size: 12px;
+  background: #ffffff07;
+  border-radius: 20px;
+  padding: 6px 15px;
+}
+.mlGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 12px;
+}
+.mlSong {
+  --tone: #c6b0ff;
+  background: #262731;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  gap: 13px;
+}
+.mlSong[data-color="古风"] {
+  --tone: #98d5cc;
+}
+.mlSong[data-color="温暖"] {
+  --tone: #edb8a0;
+}
+.mlSong[data-color="希望"] {
+  --tone: #f3d391;
+}
+.mlSong[data-color="轻快"] {
+  --tone: #aad9a9;
+}
+.mlSong[data-color="遗憾"] {
+  --tone: #a3bcea;
+}
+.mlSong span {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--tone);
+  margin-left: 4px;
+}
+.mlPlay {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+  background: repeating-radial-gradient(#1c1c27 0 2px, #252534 2.2px 3.4px);
+  color: var(--tone);
+  box-shadow: 0 2px 6px #0003;
+}
+.mlPlay svg {
+  fill: currentColor;
+  width: 15px;
+}
+.mlPlay:not(.mlPlaying) svg {
+  margin-left: 2px;
+}
+.mlPlay:hover,
+.mlPlay.mlPlaying {
+  background: var(--tone);
+  color: #222331;
+}
+.mlSong b {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.mlSong small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.mlSong .mlUse {
+  margin-left: auto;
+  padding: 6px 11px;
+  color: #ded2f8;
+  background: #ffffff08;
+}
+.mlSong .mlUse:hover {
+  background: #ffffff14;
+}
+.mlSong.mlChosen {
+  border-color: #c5b0ff80;
+  background: #302b40;
+}
+.mlChosen .mlUse {
+  color: #211934;
+  background: var(--a);
+}
+.mlBottom {
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: #b5b7ca;
+}
+#mlNote {
+  overflow-wrap: anywhere;
+  max-height: 60px;
+  overflow: auto;
+}
+.mlBottom button {
+  color: #e2dbf3;
+  padding: 7px 12px;
+}
+.mlSource {
+  display: grid;
+  gap: 12px;
+}
+.mlSource > div,
+#mlClip {
+  padding: 17px 20px;
+  background: #262731;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.mlSource p {
+  margin: 6px 0;
+}
+.mlSource a {
+  display: inline-block;
+  margin-right: 18px;
+  font-size: 13px;
+  line-height: 2;
+}
+.mlSource a:hover {
+  text-decoration: underline;
+}
+.mlSource > b,
+.mlSource b,
+#mlClip > b {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.mlSource > p {
+  font-size: 12px;
+}
+#mlDrop {
+  border: 1px dashed #c5b0ff55;
+  background: #c5b0ff08;
+  border-radius: 12px;
+  padding: 14px 20px;
+  gap: 16px;
+}
+#mlDrop.mlHover {
+  background: #c5b0ff22;
+}
+#mlDrop p {
+  font-size: 12px;
+}
+#mlUpload {
+  background: #393249;
+  color: #e7dbff;
+}
+.mlLocal {
+  display: grid;
+  grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 18px;
+}
+#mlSearch {
+  width: 100%;
+  background: var(--bg);
+  font-size: 13px;
+}
+#mlTracks {
+  display: grid;
+  gap: 4px;
+  max-height: 240px;
+  overflow: auto;
+  margin-top: 10px;
+  scrollbar-width: thin;
+}
+#mlTracks button {
+  justify-content: space-between;
+  overflow: hidden;
+  background: transparent;
+  padding: 10px;
+  border-color: transparent;
+}
+#mlTracks span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mlTracks button:hover,
+#mlTracks button[aria-pressed="true"] {
+  background: #393249;
+  color: #eee5ff;
+}
+#mlTracks small {
+  font-variant-numeric: tabular-nums;
+}
+#mlClip {
+  overflow-wrap: anywhere;
+  min-height: 265px;
+}
+#mlClip > b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mlClip .row {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.mlCue {
+  margin: 15px 0 6px;
+  font-variant-numeric: tabular-nums;
+  gap: 5px;
+  font-size: 13px;
+}
+.mlCue label {
+  margin-right: auto;
+  color: var(--dim);
+}
+.mlCue output {
+  color: var(--a);
+  font-weight: 600;
+}
+.mlWave {
+  position: relative;
+  background: #191a22;
+  border-radius: 7px;
+  overflow: hidden;
+  height: 67px;
+  margin: 6px 0 12px;
+}
+.mlWave canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mlWave:after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--cut);
+  background: #11131d9e;
+  pointer-events: none;
+}
+#musicStart {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  background: transparent;
+  z-index: 1;
+  cursor: ew-resize;
+}
+#musicStart:focus-visible {
+  outline-offset: -2px;
+}
+#musicStart::-webkit-slider-thumb {
+  appearance: none;
+  width: 4px;
+  height: 67px;
+  background: #f6d592;
+  box-shadow: 0 0 6px #0006;
+}
+#musicStart::-moz-range-thumb {
+  width: 4px;
+  height: 67px;
+  background: #f6d592;
+}
+@media (max-width: 760px) {
+  .mlGrid,
+  .mlLocal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mlTop {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .mlTabs button {
+    padding: 6px 10px;
+  }
+  #mlBody {
+    padding: 12px;
+  }
+  #mlTracks {
+    max-height: 150px;
+  }
+  .mlBottom {
+    padding: 12px;
+  }
+}
+@media (max-width: 510px) {
+  .mlTabs {
+    order: 3;
+    width: 100%;
+  }
+  .mlTabs button {
+    flex: 1;
+  }
+  .mlSong {
+    gap: 7px;
+    padding: 10px 8px;
+  }
+  .mlPlay {
+    width: 34px;
+    height: 34px;
+  }
+  .mlSong small {
+    font-size: 11px;
+  }
+}

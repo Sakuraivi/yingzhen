@@ -94,3 +94,50 @@ test("长故事进入第二轮和声时改变织体", () => {
     assert.ok(Math.sqrt(power / track.sampleRate) > 0.02, name);
   }
 });
+
+test("两种成片模式共用曲目表，每首都能合成独立的双声道音乐", async () => {
+  const { catalog } = await import("../src/music.js");
+  assert.ok(catalog?.length >= 12);
+  assert.ok(new Set(catalog.map((t) => t.mood)).size >= 5);
+  const heard = [];
+  for (const { name, sound } of catalog) {
+    assert.ok(name && sound);
+    const audio = render(name);
+    checkScore(audio);
+    const part = audio.data[0].slice(40000, 60000);
+    for (const prior of heard)
+      assert.ok(
+        part.some((x, i) => Math.abs(x - prior[i]) > 0.015),
+        name,
+      );
+    heard.push(part);
+  }
+});
+test("从指定的起点取音并循环选段，跳过的部分不会再次播放", () => {
+  const mono = new AudioBuffer({
+    numberOfChannels: 1,
+    length: 16000,
+    sampleRate: 8000,
+  });
+  mono.data[0].fill(-0.25, 0, 8000);
+  mono.data[0].fill(0.125, 8000);
+  const mix = soundtrack(4, "我的音乐", mono, 100, 1);
+  for (const channel of mix.data) {
+    assert.ok(channel.every((x) => x >= 0));
+    for (const t of [0.25, 1.5, 2.5])
+      assert.equal(channel[Math.floor(44100 * t)], 0.125);
+  }
+  assert.throws(() => soundtrack(1, "我的音乐", mono, 100, 2), /起点/);
+  assert.throws(() => soundtrack(1, "我的音乐", mono, 100, -1), /起点/);
+});
+test("按书名和故事线索推荐，不会返回未收录的曲名", async () => {
+  const { recommendMusic, musicOptions } = await import("../src/music.js");
+  assert.equal(recommendMusic({ title: "《飘》" }), "远山初醒");
+  assert.equal(recommendMusic({ title: "小王子" }), "玻璃星球");
+  assert.equal(
+    recommendMusic({ script: "有人敲门，案情扑朔迷离。" }),
+    "钟楼之后",
+  );
+  for (const title of ["", "故乡", "傲慢与偏见", "老人与海", "骆驼祥子"])
+    assert.ok(musicOptions.includes(recommendMusic({ title })));
+});

@@ -1,3 +1,5 @@
+import { musicOptions } from "./music.js";
+import { mountMusicLibrary, cueTime } from "./musiclibrary.js";
 import {
   createIcons,
   Mic,
@@ -107,6 +109,29 @@ const link = (a, t) => btn(a, t, "link");
 const small = (s) => "<small>" + esc(s) + "</small>";
 const title = (s) => "<h2>" + esc(s) + "</h2>";
 const dialog = $("#dialog");
+const musicLibrary = mountMusicLibrary({ api, icon, esc, refresh });
+function selectSlideMusic(initial) {
+  endPlay();
+  resetPlay();
+  $("#preview video")?.pause();
+  musicLibrary(
+    d,
+    "海岸微光",
+    (name, entry, start) => {
+      d.music = name;
+      if (entry) {
+        track = entry.buffer;
+        trackName = entry.name;
+        d.musicId = entry.id;
+        d.musicStart = start;
+      }
+      local = !!d.refs.length;
+      focus = "";
+      render();
+    },
+    initial,
+  );
+}
 const session = location.hash.slice(1) || sessionStorage.getItem("session");
 if (session) sessionStorage.setItem("session", session);
 history.replaceState(null, "", location.pathname);
@@ -403,12 +428,17 @@ function fields() {
         row(
           label("配乐"),
           flex,
-          select("music", ["无配乐", "海岸微光", "我的音乐"]),
+          link("musicLibrary", icon("music-2") + "配乐库"),
+          select("music", musicOptions),
         ) +
         (d.music === "我的音乐"
           ? row(
               link("music", track ? "更换音频" : "选择音频"),
-              small(trackName.slice(0, 22)),
+              small(
+                track
+                  ? trackName.slice(0, 14) + " · " + cueTime(d.musicStart)
+                  : "",
+              ),
             )
           : "") +
         (d.music !== "无配乐"
@@ -738,7 +768,7 @@ async function play() {
   if (d.music !== "无配乐") {
     audioContext ??= new AudioContext();
     await audioContext.resume();
-    const buffer = soundtrack(secs, d.music, track, d.volume);
+    const buffer = soundtrack(secs, d.music, track, d.volume, d.musicStart);
     sound = audioContext.createBufferSource();
     sound.buffer = buffer;
     sound.connect(audioContext.destination);
@@ -1049,7 +1079,9 @@ async function restore(j) {
   if (opts.music === "我的音乐") {
     track = null;
     trackName = "";
-    toast("请重新选择本地配乐");
+    drafts.slide.musicId = "";
+    drafts.slide.musicStart = 0;
+    toast("请从配乐库重新选择本地配乐");
   }
   switchTo("slide");
 }
@@ -1296,8 +1328,11 @@ async function action(a) {
       await addFiles([file]);
       return;
     }
+    case "musicLibrary":
+      selectSlideMusic();
+      return;
     case "music":
-      $("#musicFile").click();
+      selectSlideMusic("local");
       return;
   }
   if (
@@ -1331,21 +1366,6 @@ $("#files").onchange = (e) => {
   addFiles([...e.target.files]).catch(fail);
   e.target.value = "";
 };
-$("#musicFile").onchange = async (e) => {
-  try {
-    const f = e.target.files[0];
-    if (!f) return;
-    if (f.size > 40e6) throw Error("配乐文件请小于 40 MB");
-    audioContext ??= new AudioContext();
-    track = await audioContext.decodeAudioData(await f.arrayBuffer());
-    trackName = f.name;
-    render();
-  } catch {
-    toast("请选择小于 40 MB 的有效音频文件");
-  } finally {
-    e.target.value = "";
-  }
-};
 $("#fields").oninput = (e) => {
   const el = e.target,
     k = el.dataset.field;
@@ -1370,7 +1390,7 @@ $("#fields").oninput = (e) => {
   } else {
     render();
     if (k === "music" && d.music === "我的音乐" && !track)
-      $("#musicFile").click();
+      selectSlideMusic("local");
   }
 };
 dialog.oncancel = () => {
@@ -1384,6 +1404,7 @@ async function init() {
   focus = state.jobs[0]?.id || "";
   render();
   editor = mountEditor({
+    musicLibrary,
     api,
     toast,
     icon,

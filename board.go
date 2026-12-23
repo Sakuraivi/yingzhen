@@ -26,38 +26,39 @@ type Shot struct {
 	Issue   string `json:"issue,omitempty"`
 }
 type Board struct {
-	Literary  bool    `json:"literary,omitempty"`
-	Author    string  `json:"author,omitempty"`
-	Angle     string  `json:"angle,omitempty"`
-	Excerpt   string  `json:"excerpt,omitempty"`
-	ID        string  `json:"id"`
-	Revision  int     `json:"revision"`
-	Modified  int64   `json:"modified"`
-	Title     string  `json:"title"`
-	Script    string  `json:"script"`
-	Source    string  `json:"source"`
-	Subject   string  `json:"subject"`
-	Style     string  `json:"style"`
-	Limit     int     `json:"limit"`
-	Anchor    bool    `json:"anchor"`
-	Watermark bool    `json:"watermark"`
-	Shots     []Shot  `json:"shots"`
-	Mode      string  `json:"mode"`
-	FontSize  float64 `json:"fontSize"`
-	Placement string  `json:"placement"`
-	MusicID   string  `json:"musicId"`
-	MusicName string  `json:"musicName"`
-	Rate      float64 `json:"rate"`
-	Music     string  `json:"music"`
-	Volume    int     `json:"volume"`
-	Subtitles string  `json:"subtitles"`
-	Ratio     string  `json:"ratio"`
-	Quality   string  `json:"quality"`
-	Motion    string  `json:"motion"`
-	Look      string  `json:"look"`
-	Keep      bool    `json:"keep"`
-	Fade      bool    `json:"fade"`
-	Batch     bool    `json:"batch"`
+	Literary   bool    `json:"literary,omitempty"`
+	Author     string  `json:"author,omitempty"`
+	Angle      string  `json:"angle,omitempty"`
+	Excerpt    string  `json:"excerpt,omitempty"`
+	ID         string  `json:"id"`
+	Revision   int     `json:"revision"`
+	Modified   int64   `json:"modified"`
+	Title      string  `json:"title"`
+	Script     string  `json:"script"`
+	Source     string  `json:"source"`
+	Subject    string  `json:"subject"`
+	Style      string  `json:"style"`
+	Limit      int     `json:"limit"`
+	Anchor     bool    `json:"anchor"`
+	Watermark  bool    `json:"watermark"`
+	Shots      []Shot  `json:"shots"`
+	Mode       string  `json:"mode"`
+	FontSize   float64 `json:"fontSize"`
+	Placement  string  `json:"placement"`
+	MusicStart float64 `json:"musicStart"`
+	MusicID    string  `json:"musicId"`
+	MusicName  string  `json:"musicName"`
+	Rate       float64 `json:"rate"`
+	Music      string  `json:"music"`
+	Volume     int     `json:"volume"`
+	Subtitles  string  `json:"subtitles"`
+	Ratio      string  `json:"ratio"`
+	Quality    string  `json:"quality"`
+	Motion     string  `json:"motion"`
+	Look       string  `json:"look"`
+	Keep       bool    `json:"keep"`
+	Fade       bool    `json:"fade"`
+	Batch      bool    `json:"batch"`
 }
 
 func (s *Server) readBoard(id string) (b Board, err error) {
@@ -92,7 +93,7 @@ func (s *Server) saveBoard(b *Board) error {
 	if len(b.Shots) > 20 || b.Limit < 1 || b.Limit > 20 || len(b.Script) > 34000 || len(b.Source) > 34000 || len(b.Subject) > 2400 || len(b.Title) > 400 || len(b.Author) > 400 || len(b.Angle) > 800 || len(b.Excerpt) > 17000 {
 		return errors.New("请检查文案长度和镜头数量")
 	}
-	if b.MusicID != "" && !idRE.MatchString(b.MusicID) || len(b.MusicName) > 1024 || strings.ContainsAny(b.MusicName, "/\\\x00") {
+	if b.MusicID != "" && !idRE.MatchString(b.MusicID) || !validMusicName(b.MusicName) || b.MusicStart < 0 || b.MusicStart > 86400 {
 		return errors.New("配乐信息无效，请重新导入")
 	}
 	for _, v := range b.Shots {

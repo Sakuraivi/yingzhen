@@ -1,4 +1,4 @@
-# 映帧 2.3 开发与验收
+# 映帧 2.4 开发与验收
 
 该项目使用 Go 本机服务和打包到可执行文件中的浏览器前端。依赖版本见 go.mod、package-lock.json 及 licenses。开发环境使用 Go 1.25.5 或兼容的新版本、Node.js 22.13 或兼容的较新版本及 npm。首次安装依赖需要联网。直接使用成品包不需要 Go、Node 或系统 FFmpeg。
 
@@ -22,7 +22,7 @@ go run .
 | main.go、server.go | 本机端口、请求校验、系统凭据、结果落盘和任务状态 |
 | ark.go | 方舟模型白名单、图片尺寸、视频权限、订阅地址与任务查询 |
 | board.go、board_media.go | 项目读写、修订版本、首图参考、镜头请求记录、PNG 导入和 MP4 与 SRT 保存 |
-| bgm.go | 校验本地音乐容器并按随机编号保存，在项目打开时读取 |
+| bgm.go | 校验并保存本地音乐，列出可复用的曲目和旧项目配乐 |
 | src/app.js | 模式切换、历史、独立生图和图片成片 |
 | codexpath.go、codexwriter.go、cli_*.go | 发现原生 Codex CLI、检查 ChatGPT 登录、写稿进程和结构校验 |
 | src/library.js、src/literature.js | 书名与选篇对话框、独立项目、画面与重点词匹配 |
@@ -32,9 +32,16 @@ go run .
 | src/script.js | 按标点和长度分段、换镜规则、帧时间轴和 SRT |
 | src/extract.js | 本机摘句、转折与事件加权、去重复、保留原文顺序 |
 | src/captions.js、src/preview.js | 字体加载、重点词、断行、动画及预览播放器 |
-| src/music.js | 本地器乐合成与旋律编排 |
+| src/music.js | 生成本地曲目，按书名和分镜关键词推荐配乐 |
+| src/musiclibrary.js、ui/music.css | 两种编辑器共用的配乐库、试听、波形和选段 |
 | src/story.js | 按帧计算构图、片名、风格和淡化 |
 | src/movie.js | 浏览器内编码、配乐、音频混合和 MP4 封装 |
+
+## 配乐库与选段
+
+- 在两种编辑器里用相同的 `musicOptions` 和 `soundtrack`。新建文学项目才写入自动推荐结果。曲名兼作已保存的选项值，改名须兼容旧工程。配乐库不读取登录信息，外链仅在点击后打开。没有外部音频代理或付费转发接口。
+- `POST /api/music?name=…&duration=…` 接收音频文件体和供显示的元数据。原始音频和曲目信息使用同一随机编号，在 `.studio` 内分别存为 `music-<id>.audio` 与 `music-<id>.json`。`POST /api/music-list` 只列本机曲目，旧数据缺少曲目信息时从仍存在的文案项目读取文件名。`POST /api/music-read` 只接受编号。各请求均验证当前会话，音频限制为单首小于 40 MB。
+- `musicStart` 为文案项目的配乐起点秒数，默认 0。导入音频的试听、成片预览和编码共用起点与音量。短曲在循环边界混合最长 45 毫秒的首尾，跳过前奏。选「无配乐」时跳过 AAC 编码。图片成片从历史恢复时，仍需在曲库中选曲和起点。
 
 ## 文学与 PDF
 
@@ -82,6 +89,7 @@ APP=./studio-test node tests/literature.mjs
 APP=./studio-test FILM=book node tests/literature.mjs
 APP=./studio-test FILM=pdf node tests/literature.mjs
 APP=./studio-test node tests/reading.mjs
+APP=./studio-test node tests/soundtrack.mjs
 APP=./studio-test EXTENDED=1 node tests/director.mjs
 APP=./studio-test MODE=4k node tests/director.mjs
 APP=./studio-test MODE=4k RATIO=9:16 node tests/director.mjs
@@ -89,6 +97,8 @@ APP=./studio-test MODE=4k node tests/browser.mjs
 ```
 
 literature.mjs 覆盖同页三篇、跨页续篇、单篇保存、纠正分界、原稿隔离、模拟模型写稿与取消。FILM=book 导出《飘》横版，FILM=pdf 从 docs/stories.pdf 只导出第三篇竖版，并检查 SRT 与分镜一致。两条导出均使用本地版画。自动化使用模拟 Codex 登录和写稿，运行测试不需要真实 Key 或 Codex 订阅。真实验收可用公开书名在界面选择「写稿后审阅」，会消耗 Codex 用量。
+
+soundtrack.mjs 使用本机测试波形，检查两端选曲、批量导入、选段、重开、音轨数量和两版字幕一致性，确认选曲时没有外部请求。
 
 TestDirectorWeb 在测试进程内替换 HTTP 传输层，检查请求的画风、首图参考和水印。模拟第二张图返回 429，刷新后保留进度、核对重试，最后验证再次导出不重复生图。reading.mjs 用重复段落验证提炼、占位预览、本地音乐重开与 SRT 正文。director.mjs 验证配乐、视频解码、字幕、项目保存和用量估算。EXTENDED 另测本地导入和无声三版。4K 测试需要本机支持对应尺寸的 H.264 编码。Windows 请用 PowerShell 设置相同环境变量，测试版用普通 go build 保留标准输出。
 

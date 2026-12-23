@@ -153,7 +153,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			err = s.writerAPI(w, r, writerCLI{locate: findCodex, run: runCodex})
 		case "/api/board":
 			err = s.boardAPI(w, r)
-		case "/api/music", "/api/music-read":
+		case "/api/music", "/api/music-read", "/api/music-list":
 			err = s.musicAPI(w, r)
 		default:
 			if err = s.action(r); err == nil {

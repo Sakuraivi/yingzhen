@@ -48,7 +48,7 @@ func TestLocalMusicChecks(t *testing.T) {
 			t.Errorf("accepted invalid music %q", bad)
 		}
 	}
-	for _, path := range []string{"music", "music-read"} {
+	for _, path := range []string{"music", "music-read", "music-list"} {
 		req := httptest.NewRequest("POST", s.origin+"/api/"+path, strings.NewReader(tinyWave))
 		req.Header.Set("Origin", s.origin)
 		rec := httptest.NewRecorder()
@@ -93,5 +93,54 @@ func TestLocalMusicStoryboard(t *testing.T) {
 	bad, _ := json.Marshal(M{"op": "save", "board": board})
 	if studioRequest(s, "board", bytes.NewReader(bad)).Code != 400 {
 		t.Error("path accepted as track id")
+	}
+}
+
+func TestMusicShelf(t *testing.T) {
+	root := t.TempDir()
+	s := newServer(root)
+	if resp := studioRequest(s, "music-list", nil); resp.Code != 200 || strings.TrimSpace(resp.Body.String()) != "[]" {
+		t.Fatal(resp.Code, resp.Body.String())
+	}
+	add := studioRequest(s, "music?name=风吹过.wav&duration=24.5", strings.NewReader(tinyWave))
+	var a struct{ ID string }
+	if add.Code != 200 || json.Unmarshal(add.Body.Bytes(), &a) != nil || a.ID == "" {
+		t.Fatal(add.Code, add.Body.String())
+	}
+	if resp := studioRequest(s, "music?name=..%2Fbad.wav", strings.NewReader(tinyWave)); resp.Code != 400 {
+		t.Error("unsafe metadata accepted")
+	}
+	legacy := studioRequest(s, "music", strings.NewReader(tinyWave))
+	var old struct{ ID string }
+	if json.Unmarshal(legacy.Body.Bytes(), &old) != nil {
+		t.Fatal("missing legacy music")
+	}
+	b := Board{Limit: 3, Music: "我的音乐", MusicID: old.ID, MusicName: "旧曲.wav", MusicStart: 1.5}
+	if err := s.saveBoard(&b); err != nil {
+		t.Fatal(err)
+	}
+	list := studioRequest(newServer(root), "music-list", nil)
+	var items []struct {
+		ID, Name string
+		Duration float64
+	}
+	if list.Code != 200 || json.Unmarshal(list.Body.Bytes(), &items) != nil || len(items) != 2 {
+		t.Fatal(list.Code, list.Body.String())
+	}
+	for _, item := range items {
+		if item.ID == a.ID && item.Name == "风吹过.wav" && item.Duration == 24.5 {
+			continue
+		}
+		if item.ID == old.ID && item.Name == "旧曲.wav" {
+			continue
+		}
+		t.Fatal(item)
+	}
+	if saved, e := s.readBoard(b.ID); e != nil || saved.MusicStart != 1.5 {
+		t.Fatal("start not saved")
+	}
+	b.MusicStart = -1
+	if s.saveBoard(&b) == nil {
+		t.Fatal("negative start saved")
 	}
 }

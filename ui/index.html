@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="editor.css" />
     <link rel="stylesheet" href="library.css" />
+    <link rel="stylesheet" href="music.css" />
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -55,6 +56,7 @@
     </main>
     <dialog id="dialog"></dialog>
     <dialog id="literature" aria-label="文学成片"></dialog>
+    <dialog id="musicLibrary" aria-label="配乐库"></dialog>
     <div id="toast" hidden role="status"></div>
     <input
       id="files"
@@ -62,12 +64,6 @@
       multiple
       type="file"
       accept="image/png,image/jpeg,image/webp"
-    />
-    <input
-      id="musicFile"
-      hidden
-      type="file"
-      accept="audio/mpeg,audio/mp4,audio/wav,audio/aac"
     />
   </body>
 </html>
